@@ -356,7 +356,9 @@ aside#site-sidebar.sidebar-right .navigation .nav-links a.nav-link.active {
 
 .search-input-wrapper {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 44px;
   gap: 0.25rem;
   align-items: center;
   padding: 0.25rem;
@@ -379,6 +381,11 @@ aside#site-sidebar.sidebar-right .navigation .nav-links a.nav-link.active {
   display: none;
 }
 
+.search-clear-query[hidden] {
+  display: none !important;
+}
+
+.search-clear-query:not([hidden]),
 .search-button {
   position: static !important;
   transform: none !important;
@@ -397,6 +404,13 @@ aside#site-sidebar.sidebar-right .navigation .nav-links a.nav-link.active {
   cursor: pointer;
 }
 
+.search-clear-query:not([hidden]) {
+  font-size: 1.35rem;
+  line-height: 1;
+  background: transparent !important;
+}
+
+.search-clear-query:not([hidden]):is(:hover, :focus),
 .search-button:hover,
 .search-button:focus {
   background: var(--atlas-teal) !important;
@@ -1687,8 +1701,10 @@ body.sidebar-modal-open::before {
   font-weight: 800;
 }
 
-.tool-landing__cta:hover {
-  background: #155f57;
+.skip-link:is(:hover, :focus),
+.error-action--primary:is(:hover, :focus),
+.tool-landing__cta:is(:hover, :focus) {
+  background: #155f57 !important;
   color: #ffffff !important;
 }
 

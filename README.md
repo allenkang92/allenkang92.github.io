@@ -27,7 +27,16 @@ Jekyll 기반 GitHub Pages 개인 블로그입니다. 수학철학·수학사, �
 └── docs/                    # PRD/HLD/LLD/TDD/ADR/review 문서, build 제외
 ```
 
-## 실행
+## GitHub Pages에서 배포 확인
+
+이 블로그는 `main` 루트에서 GitHub Pages가 빌드합니다. 일반 글·템플릿·스타일·정적 스크립트 수정은 로컬 Jekyll 서버나 컨테이너 없이 다음 순서로 점검할 수 있습니다.
+
+1. 변경 내역과 자바스크립트 문법을 확인합니다. 글 목록 앱의 원본을 수정한 경우 아래 안내대로 새 번들과 매니페스트도 준비합니다.
+2. 소스와 필요한 정적 자산을 푸시한 뒤 [배포 기록](https://github.com/allenkang92/allenkang92.github.io/actions)에서 해당 커밋의 Pages 배포 성공을 확인합니다.
+3. [공개 사이트](https://allenkang92.github.io/)에서 변경된 화면과 연결된 기능을 점검합니다. 문서의 스타일·스크립트 주소에 붙는 `v` 값으로 배포 커밋을 대조할 수 있습니다.
+4. 원격과 로컬 커밋이 일치하고 공개 기능이 정상이라면 사용하지 않는 로컬 생성물 `_site/`, `build/tests/`, `vendor/bundle/`, `node_modules/`는 정리할 수 있습니다. 이 폴더들은 게시하지 않습니다. 추적 중인 `assets/js/dist/`와 `_data/vite_manifest.json`은 배포에 필요합니다.
+
+## 로컬 실행이 필요한 경우
 
 ```bash
 bundle install

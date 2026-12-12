@@ -2439,6 +2439,102 @@ test('수정 키가 포함되거나 이미 처리된 Escape는 검색과 모바�
   }
 });
 
+test('검색어 지우기는 입력란으로 돌아오고 도구 탭과 앵커를 유지하며 늦은 결과를 취소한다', async () => {
+  const template = await readFile(new URL('../../_includes/components/search-form.html', import.meta.url), 'utf8');
+  const buttons = template.match(/<button\b[^>]*aria-label="검색어 지우기"[^>]*>[\s\S]*?<\/button>/g);
+  assert.equal(buttons?.length, 1);
+  const browser = setup(async () => ({ ok: true, json: async () => [searchRow({ title: '물리', url: '/physics/' })] }),
+    'https://blog.test/tools/?tab=unit&q=물리#계산', window => {
+      window.document.querySelector('#search-input').insertAdjacentHTML('afterend', buttons[0]);
+    });
+  try {
+    const doc = browser.document;
+    const input = doc.querySelector('#search-input');
+    const clear = doc.querySelector('[aria-label="검색어 지우기"]');
+    const frames = [];
+    browser.requestAnimationFrame = callback => frames.push(callback);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    doc.querySelector('.sidebar-toggle').click();
+    assert.equal(clear.type, 'button');
+    assert.equal(clear.hidden, false);
+    clear.focus();
+    clear.click();
+    for (const frame of frames) frame();
+    assert.equal(input.value, '');
+    assert.ok(doc.activeElement === input);
+    assert.equal(clear.hidden, true);
+    assert.equal(doc.querySelector('#search-results').classList.contains('active'), false);
+    assert.equal(doc.querySelector('#search-status').textContent, '');
+    assert.equal(browser.location.search, '?tab=unit');
+    assert.equal(decodeURIComponent(browser.location.hash), '#계산');
+    input.value = '새 검색';
+    input.dispatchEvent(new browser.Event('input', { bubbles: true }));
+    assert.equal(clear.hidden, false);
+    clear.click();
+    assert.equal(clear.hidden, true);
+  } finally { await browser.happyDOM.abort(); }
+});
+
+test('입력 직후 Escape는 예약된 검색만 취소하고 늦은 색인 응답도 결과를 열지 않는다', async () => {
+  for (const delayed of [false, true]) {
+    let finish;
+    const response = { ok: true, json: async () => [searchRow({ title: '물리', url: '/physics/' })] };
+    const browser = setup(() => delayed ? new Promise(resolve => { finish = resolve; }) : response);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const doc = browser.document;
+      const toggle = doc.querySelector('.sidebar-toggle');
+      const input = doc.querySelector('#search-input');
+      const escape = () => input.dispatchEvent(new browser.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      toggle.click();
+      input.focus();
+      input.value = '물리';
+      input.dispatchEvent(new browser.Event('input', { bubbles: true }));
+      escape();
+      if (delayed) finish(response);
+      await new Promise(resolve => setTimeout(resolve, 350));
+      assert.equal(doc.querySelector('#search-results').classList.contains('active'), false);
+      assert.equal(doc.querySelector('.search-button').getAttribute('aria-busy'), 'false');
+      assert.equal(new URL(browser.location.href).searchParams.has('q'), false);
+      assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+      assert.equal(input.value, '물리');
+      escape();
+      assert.equal(toggle.getAttribute('aria-expanded'), 'false');
+    } finally { await browser.happyDOM.abort(); }
+  }
+});
+
+test('Escape로 닫은 입력란을 다시 클릭하면 검색 결과와 상태 안내를 함께 복원한다', async () => {
+  const browser = setup(async () => ({ ok: true, json: async () => [searchRow({ title: '물리', url: '/physics/' })] }));
+  try {
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const doc = browser.document;
+    const input = doc.querySelector('#search-input');
+    const results = doc.querySelector('#search-results');
+    const status = doc.querySelector('#search-status');
+    const frames = [];
+    browser.requestAnimationFrame = callback => frames.push(callback);
+    doc.querySelector('.sidebar-toggle').click();
+    input.focus();
+    for (const query of ['물리', '없는검색어']) {
+      input.value = query;
+      input.dispatchEvent(new browser.Event('input', { bubbles: true }));
+      doc.querySelector('.search-form').dispatchEvent(new browser.Event('submit', { bubbles: true, cancelable: true }));
+      frames.shift()();
+      const message = status.textContent;
+      const url = browser.location.href;
+      assert.match(message, query === '물리' ? /1건/ : /없습니다/);
+      input.dispatchEvent(new browser.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      assert.equal(status.textContent, '');
+      input.click();
+      assert.ok(results.classList.contains('active'));
+      assert.equal(status.textContent, message);
+      assert.equal(browser.location.href, url);
+      assert.equal(frames.length, 0);
+    }
+  } finally { await browser.happyDOM.abort(); }
+});
+
 test('Escape closes search results first and closes the mobile sidebar on the next press', async () => {
   const browser = setup(async () => ({ ok: true, json: async () => [searchRow({ title: '물리', content: '예시 본문', url: '/posts/physics/' })] }));
   try {

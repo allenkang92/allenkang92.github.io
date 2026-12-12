@@ -12,6 +12,7 @@
     let searchContainer;
     let searchResults;
     let searchSubmitBtn;
+    let searchClearBtn;
     let searchLoading;
     const MAX_VISIBLE_SEARCH_RESULTS = 50;
     const SEARCH_INDEX_TIMEOUT_MS = 10000;
@@ -44,11 +45,16 @@
     // 결과 수 요약만 보조기술에 알린다 (결과 목록 전체 낭독 방지)
     function announceStatus(message) {
         lastStatusMessage = message || '';
+        updateStatus();
+    }
+
+    function updateStatus() {
         if (!searchStatus) {
             searchStatus = document.getElementById('search-status');
         }
         if (searchStatus) {
-            searchStatus.textContent = [lastStatusMessage, historySyncFailed ? historyWarningText : ''].filter(Boolean).join(' ');
+            const summary = searchResults.classList.contains('active') ? lastStatusMessage : '';
+            searchStatus.textContent = [summary, historySyncFailed ? historyWarningText : ''].filter(Boolean).join(' ');
         }
     }
 
@@ -63,7 +69,7 @@
             searchForm.insertAdjacentElement('afterend', historyWarning);
         }
         if (historyWarning) historyWarning.hidden = !failed;
-        announceStatus(lastStatusMessage);
+        updateStatus();
     }
     
     // Initialize the search functionality
@@ -97,6 +103,7 @@
         searchContainer = document.getElementById('search-container');
         searchInput = document.getElementById('search-input');
         searchSubmitBtn = document.querySelector('.search-button');
+        searchClearBtn = searchForm.querySelector('.search-clear-query');
         searchResults = document.getElementById('search-results');
         searchLoading = document.querySelector('.search-spinner');
         
@@ -280,8 +287,19 @@
         // Input event with debounce
         searchInput.addEventListener('input', handleSearchInput);
         searchInput.addEventListener('focus', handleSearchFocus);
+        // Escape 후에는 포커스가 입력란에 남아 다시 클릭해도 focus가 발생하지 않는다.
+        searchInput.addEventListener('click', () => {
+            if (!shouldShowSearchFeedback && !searchResults.classList.contains('active')) handleSearchFocus();
+        });
         searchInput.addEventListener('compositionstart', handleCompositionStart);
         searchInput.addEventListener('compositionend', handleCompositionEnd);
+        searchClearBtn?.addEventListener('click', () => {
+            searchInput.value = '';
+            hideResults();
+            updateSearchInputState();
+            updateUrl('', { mode: 'push' });
+            searchInput.focus();
+        });
         searchContainer.addEventListener('keydown', handleSearchEscape);
         searchResults.addEventListener('click', handleMoreResults);
         
@@ -416,7 +434,7 @@
 
     // Re-open existing results when users return to the search box.
     function handleSearchFocus() {
-        if (suppressSearchFocus) return;
+        if (suppressSearchFocus || isComposing) return;
         const query = searchInput.value.trim();
         if (!query) return;
 
@@ -427,8 +445,10 @@
         }
 
         if (searchResults && lastRenderedQuery === query) {
+            if (searchResults.classList.contains('active')) return;
             searchResults.style.display = 'block';
             searchResults.classList.add('active');
+            updateStatus();
             return;
         }
 
@@ -448,6 +468,7 @@
         clearTimeout(searchTimeout);
         const query = searchInput.value.trim();
         if (query) {
+            shouldShowSearchFeedback = true;
             // 같은 결과의 포커스를 유지하면서 중복 없는 검색 기록을 남긴다.
             if (query === lastRenderedQuery && searchResults.classList.contains('active')
                 && searchResults.querySelector('.search-results-list')) {
@@ -468,6 +489,7 @@
     // (aria-expanded는 textbox role에서 유효하지 않아 제거 — WAI-ARIA 1.2)
     function updateSearchInputState() {
         const hasQuery = searchInput.value.trim().length > 0;
+        if (searchClearBtn) searchClearBtn.hidden = !hasQuery;
         searchInput.closest('.search-input-wrapper')?.classList.toggle('has-query', hasQuery);
     }
     
@@ -491,7 +513,9 @@
             e.stopPropagation();
             return;
         }
-        if (!searchResults.classList.contains('active')) return;
+        // 결과가 표시되기 전에도 입력 대기, 색인 응답, 예약된 화면 갱신을 취소한다.
+        const pending = shouldShowSearchFeedback && searchInput.value.trim();
+        if (!pending && !searchResults.classList.contains('active')) return;
         e.stopPropagation();
         hideResults();
         suppressSearchFocus = true;
@@ -855,7 +879,7 @@
             searchResults.style.display = 'none';
             searchResults.classList.remove('active');
         }
-        announceStatus('');
+        updateStatus();
     }
     
     function currentHistoryIdentity() {

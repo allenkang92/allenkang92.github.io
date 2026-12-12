@@ -1051,6 +1051,25 @@ test('현재 입력을 모두 지워도 대기 중인 이전 근삿값 안내는
   } finally { await browser.happyDOM.abort(); }
 });
 
+test('일반 계산기 설명에는 실제 오류가 발생한 동안만 오류 문구가 있다', async () => {
+  const browser = setup();
+  try {
+    const doc = browser.document;
+    const error = doc.getElementById(doc.querySelector('.calculator').getAttribute('aria-describedby'));
+    assert.equal(error.textContent.trim(), '');
+    pressKeys(doc, ['1', '÷', '0', '=']);
+    assert.equal(error.hidden, false);
+    assert.match(error.textContent, /0으로 나눌/);
+    pressKeys(doc, ['2']);
+    assert.equal(error.hidden, true);
+    assert.equal(error.textContent, '');
+    for (const action of ['clear', 'delete']) {
+      const key = doc.querySelector(`[data-action="${action}"]`);
+      assert.ok(key.getAttribute('aria-label').startsWith(key.textContent.trim()));
+    }
+  } finally { await browser.happyDOM.abort(); }
+});
+
 test('division by zero during chained operation preserves the error until recovery', async () => {
   const browser = setup();
   try {

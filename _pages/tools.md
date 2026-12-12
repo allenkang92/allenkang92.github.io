@@ -40,8 +40,8 @@ scripts:
           </div>
           
           <div class="calculator-grid">
-            <button type="button" data-action="clear" aria-label="전체 초기화">AC <span class="key-hint">초기화</span></button>
-            <button type="button" data-action="delete" aria-label="마지막 입력 삭제">DEL <span class="key-hint">삭제</span></button>
+            <button type="button" data-action="clear" aria-label="AC 초기화, 전체 지우기">AC <span class="key-hint">초기화</span></button>
+            <button type="button" data-action="delete" aria-label="DEL 삭제, 마지막 입력 지우기">DEL <span class="key-hint">삭제</span></button>
             <button type="button" data-action="sign" aria-label="± 부호 바꾸기">± <span class="key-hint">부호</span></button>
             <button type="button" data-operation="÷" aria-label="나누기">÷</button>
             
@@ -66,9 +66,7 @@ scripts:
           </div>
 
           <p id="calculator-precision-notice" role="status" aria-live="polite" hidden></p>
-          <div id="calculator-error" class="calculator-error" role="alert" aria-live="assertive" hidden>
-            오류: 입력값을 확인해 주세요.
-          </div>
+          <div id="calculator-error" class="calculator-error" role="alert" aria-live="assertive" hidden></div>
         </div>
       </div>
 
